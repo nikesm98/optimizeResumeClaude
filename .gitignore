@@ -1,0 +1,9 @@
+# Personal data never goes into Git
+data/
+.venv/
+node_modules/
+frontend/dist/
+__pycache__/
+.pytest_cache/
+.env
+.env.*
