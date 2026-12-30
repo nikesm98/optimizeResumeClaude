@@ -68,15 +68,15 @@ def job(job_id: str):
 
 
 class Settings(BaseModel):
-    provider: Literal["claude", "ollama"]
-    claude_model: str = Field("", max_length=80, pattern=r"^[\w.\-\[\]]*$")
+    provider: Literal["codex", "ollama"]
+    codex_model: str = Field("", max_length=80, pattern=r"^[\w.\-\[\]]*$")
     ollama_model: str = Field("", max_length=120)
     ollama_url: str = "http://127.0.0.1:11434"
 
 
 @app.get("/api/settings")
 def get_settings():
-    return {**store.settings(), "claude_found": bool(llm.claude_path())}
+    return {**store.settings(), "codex_found": bool(llm.codex_path())}
 
 
 @app.put("/api/settings")
@@ -115,6 +115,24 @@ class Skill(BaseModel):
 @app.get("/api/profile")
 def get_profile():
     return store.profile()
+
+
+class Identity(BaseModel):
+    name: str
+    email: str = ""
+    phone: str = ""
+    linkedin: str = ""
+    github: str = ""
+    location: str = ""
+
+
+@app.put("/api/profile/identity")
+def save_identity(body: Identity):
+    with store.LOCK:
+        prof = store.profile()
+        prof["identity"].update(body.model_dump())
+        store.save_profile(prof)
+        return prof
 
 
 @app.post("/api/profile/facts")
@@ -270,11 +288,17 @@ def create(body: NewApplication):
     return start(pipeline.analyze, body.text, body.url or None)
 
 
+def current_file(data, name):
+    return not data.get("pdf_error") and (
+        not name.startswith("letter.") or not data.get("draft") or data["draft"].get("letter")
+    )
+
+
 @app.get("/api/applications/{app_id}")
 def application(app_id: str):
     data = found(app_id)
     folder = store.app_dir(app_id)
-    data["files"] = [n for n in ("cv.pdf", "letter.pdf", "cv.tex", "letter.tex") if (folder / n).exists()]
+    data["files"] = [n for n in ("cv.pdf", "letter.pdf", "cv.tex", "letter.tex") if current_file(data, n) and (folder / n).exists()]
     data.pop("ai_draft", None)
     data["entry_names"] = [{"id": e["id"], "name": ", ".join(x for x in (e["title"], e["org"]) if x)}
                            for e in store.profile()["entries"]]
@@ -312,7 +336,7 @@ def change(app_id: str, body: AppChange):
 def file(app_id: str, name: Literal["cv.pdf", "letter.pdf", "cv.tex", "letter.tex"], download: bool = False):
     data = found(app_id)
     path = store.app_dir(app_id) / name
-    if not path.exists():
+    if not current_file(data, name) or not path.exists():
         raise HTTPException(404, "File not found.")
     who = store.slugify(store.profile()["identity"]["name"]) or "resume"
     nice = f"{who}_{'cover_letter' if name.startswith('letter') else 'cv'}_{store.slugify(data['company'])}{path.suffix}"

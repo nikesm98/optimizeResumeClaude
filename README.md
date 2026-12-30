@@ -4,9 +4,11 @@ Paste a job description, see how well you fit, and get a one-page resume and cov
 
 ## Start
 
-Double-click `start.bat`. It opens http://127.0.0.1:8765. Close the black window to stop the app.
-
-Needs Python 3.11+, Node.js, Git, MiKTeX (LaTeX), and Claude Code signed in.
+1. Install Python 3.11+, Node.js 22.12+ or 24, Git and Codex CLI. The integration targets CLI 0.180.0. Run `codex login` in Terminal if `codex login status` shows you are signed out.
+2. Double-click `start.command` on macOS or `start.bat` on Windows. The app opens at http://127.0.0.1:8765. The initial setup needs internet access. Close the terminal window to stop the app.
+3. In **My profile**, save contact details, add work and project entries, then add skills and approved facts. Include concrete outcomes and exact numbers you can defend.
+4. In **Settings**, leave the Codex model blank for the CLI default or enter a supported model ID. The app ignores personal CLI configuration and starts an ephemeral read-only session per request. Older Claude settings switch to Codex automatically. Ollama selections are preserved.
+5. For PDF export install MacTeX on macOS or MiKTeX on Windows, with LuaLaTeX, XeLaTeX and Poppler's `pdftotext` on PATH. Restart after installation. If LaTeX is missing, you can still review and edit the draft. Use **Edit → Save and rebuild** to retry export.
 
 ## How it works
 
@@ -20,9 +22,9 @@ The checks cannot catch everything, such as an exaggerated verb. Always read the
 
 ## Your data
 
-Everything personal is in `data/`, which Git ignores. **Back this folder up yourself.** The app only listens on this computer. The AI you choose receives your approved facts, education, skills and the job description, not your phone number or email.
+Everything personal is in `data/`, which Git ignores. **Back this folder up yourself.** The app only listens on this computer. Codex sends prompts to OpenAI. Analysis and drafting include profile evidence, education, skills, exclusions and job text. Drafts can include earlier edits and the fit analysis. Project scans send the reviewed summary, existing entry facts and skill names. Contact fields are excluded, but personal details typed into free text can still be sent.
 
-## Using a local model instead of Claude
+## Using a local model instead of Codex
 
 Install Ollama, download a model, then choose it in **Settings**. The checks stay the same.
 
@@ -32,10 +34,13 @@ Install Ollama, download a model, then choose it in **Settings**. The checks sta
 |---|---|
 | `backend/app/pipeline.py` | The analyze and draft steps, and their AI instructions |
 | `backend/app/grounding.py` | Checks claims against the profile |
-| `backend/app/llm.py` | Claude Code and Ollama |
+| `backend/app/llm.py` | Codex CLI and Ollama |
 | `backend/app/render.py` | LaTeX templates and PDF checks |
 | `backend/app/scan.py` | Reads Git projects |
 | `backend/vendor/` | Tools from the MIT-licensed ai-job-search project |
 | `frontend/src/` | The web page. After changing it, run `npm run build` in `frontend/` |
 
 Tests: `.venv\Scripts\python -m pip install -r requirements-dev.txt`, then `cd backend` and `..\.venv\Scripts\python -m pytest`.
+
+
+On macOS run `.venv/bin/python -m pip install -r requirements-dev.txt` and then `cd backend && ../.venv/bin/python -m pytest`. The full suite includes real PDF generation. To run the Codex integration tests without TeX or a live account, use `../.venv/bin/python -m unittest discover -s tests -p test_codex.py` from `backend/`.

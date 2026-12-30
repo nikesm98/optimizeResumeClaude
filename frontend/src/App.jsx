@@ -107,21 +107,22 @@ function Settings() {
   const set = (key) => (e) => { setSaved(false); setForm({ ...form, [key]: e.target.value }) }
   const save = (e) => {
     e.preventDefault()
-    const { claude_found, ...body } = form
+    const { codex_found, ...body } = form
     action.run('', async () => { setForm(await api('PUT', '/settings', body)); setSaved(true) })
   }
   return (
     <form onSubmit={save} className="narrow">
       <h1>Settings</h1>
       <fieldset><legend>Which AI writes your resume</legend>
-        <label className="check"><input type="radio" name="ai" value="claude" checked={form.provider === 'claude'} onChange={set('provider')} />
-          <span>Claude Code <span className="muted">{form.claude_found ? 'Installed on this computer' : 'Not found on this computer'}</span></span></label>
+        <label className="check"><input type="radio" name="ai" value="codex" checked={form.provider === 'codex'} onChange={set('provider')} />
+          <span>Codex CLI <span className="muted">{form.codex_found ? 'Installed on this computer' : 'Not found on this computer'}</span></span></label>
         <label className="check"><input type="radio" name="ai" value="ollama" checked={form.provider === 'ollama'} onChange={set('provider')} />
           <span>Local model with Ollama <span className="muted">Free and private, usually less polished</span></span></label>
       </fieldset>
-      {form.provider === 'claude' ? (
-        <><label htmlFor="cm">Claude model (optional)</label>
-          <input id="cm" value={form.claude_model} onChange={set('claude_model')} placeholder="Leave empty for your default" /></>
+      {form.provider === 'codex' ? (
+        <><label htmlFor="cm">Codex model (optional)</label>
+          <input id="cm" value={form.codex_model} onChange={set('codex_model')} placeholder="Leave empty for the CLI default" />
+          <p className="muted">Run <code>codex login</code> in Terminal before first use. Codex receives your job posting and profile evidence for analysis and drafting.</p></>
       ) : (
         <><label htmlFor="om">Ollama model name</label>
           <input id="om" value={form.ollama_model} onChange={set('ollama_model')} required placeholder="As shown by: ollama list" />

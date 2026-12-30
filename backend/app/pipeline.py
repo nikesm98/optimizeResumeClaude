@@ -20,8 +20,8 @@ def arr(items):
 SCORE = obj(score={"type": "integer", "minimum": 0, "maximum": 100}, note=STR)
 ANALYSIS = obj(
     company=STR, role=STR, location=STR, experience_wanted=STR, deadline=STR, summary=STR,
-    keywords=arr(obj(term=STR, priority={"enum": ["required", "preferred"]},
-                     status={"enum": ["have", "partial", "gap"]}, evidence=STRS, note=STR)),
+    keywords=arr(obj(term=STR, priority={"type": "string", "enum": ["required", "preferred"]},
+                     status={"type": "string", "enum": ["have", "partial", "gap"]}, evidence=STRS, note=STR)),
     technical=SCORE, experience=SCORE, working_style=SCORE, career=SCORE,
     strengths=STRS, gaps=STRS, dealbreakers=STRS, questions=STRS)
 WEIGHTS = {"technical": 30, "experience": 25, "working_style": 15, "career": 30}
@@ -55,7 +55,7 @@ Truth rules, checked by code afterwards:
 - Respect the do_not_claim list and the known gaps.
 CV rules:
 - Include every entry of type job and internship, and the 2 most relevant projects.
-- Bullets: 8 to 11 for the current job, 2 to 3 for an internship, 2 to 3 per project. Most relevant to this posting first. Each starts with a verb, names a tool or a result, and is at most 112 characters, so it fits on one line.
+- Bullets: up to 8 for the current job, 2 to 3 for an internship, 2 to 3 per project. Use fewer when evidence is sparse. Never repeat a fact to fill space. Lead with measurable results relevant to required skills. Each starts with a verb, names a tool or a result, and is at most 112 characters, so it fits on one line.
 - summary: 3 sentences, at most 420 characters, no "I".
 - headline: at most 80 characters, truthful, close to the posted job title.
 - tech: from that entry's stack only, most relevant first, at most 10 items.
@@ -64,7 +64,7 @@ CV rules:
 Cover letter rules (when a letter is requested):
 - 230 to 290 words in total, first person, plain and direct.
 - opening: the role, and the strongest match. motivation: why this work suits the candidate, using only what the posting itself says about the company; end by leading into the bullets. bullets: 3 or 4, each with a short label and evidence. gaps: name the missing required skills honestly, with what the candidate would build on. closing: availability to relocate, travel or work shifts only where the posting raises it and a fact supports it.
-- When AI coding tools are mentioned, name Claude Code.
+- Name an AI tool only when approved evidence explicitly supports its use.
 Style: no em dashes, no cliches, no buzzwords, no sentence copied from the posting."""
 
 
@@ -133,6 +133,11 @@ def draft(app_id, letter=True):
     truth, jd = grounding.Truth(prof), app["posting"]["text"]
     schema = obj(**CV, **({"letter": LETTER} if letter else {}))
     prompt = wrap(prof, jd)
+    targets = [{k: row[k] for k in ("term", "priority", "status")} for row in app["analysis"]["keywords"]
+               if row["status"] != "gap"]
+    prompt += ("Prioritize required matches, then preferred ones. These hints are not evidence. "
+               "Verify each against the current profile and describe partial matches accurately.\n"
+               + json.dumps(targets, ensure_ascii=False) + "\n\n")
     edits = store.recent_edits()
     if edits:
         prompt += ("The candidate rewrote earlier drafts like this. Learn the preferred style only, never facts:\n"
@@ -163,7 +168,27 @@ def trim_one(made, prof):
 
 def build(app, made, prof, notes=(), trim=False):
     """Compile, inspect and save. `trim` lets the app shorten a CV that overflows."""
-    folder, notes = store.app_dir(app["id"]), list(notes)
+    notes = list(notes)
+    pdf_error = ""
+    try:
+        issues, coverage = build_pdfs(app, made, prof, notes, trim)
+    except (render.RenderError, ImportError) as exc:
+        pdf_error = str(exc)
+        issues = grounding.check_draft(made, grounding.Truth(prof), app["posting"]["text"])
+        issues.append(grounding.issue("error", "PDF", pdf_error))
+        coverage = []
+    with store.LOCK:
+        latest = store.load_app(app["id"])
+        latest.update(draft=made, issues=issues, notes_auto=notes, coverage=coverage,
+                      ai_draft=app.get("ai_draft"), pdf_error=pdf_error)
+        if latest["status"] == "analyzed":
+            latest["status"] = "drafted"
+        store.save_app(latest)
+    return app["id"]
+
+
+def build_pdfs(app, made, prof, notes, trim):
+    folder = store.app_dir(app["id"])
     with ThreadPoolExecutor(2) as pool:
         letter_job = None
         if made.get("letter"):
@@ -189,13 +214,7 @@ def build(app, made, prof, notes=(), trim=False):
         named = grounding.tech_in(row["term"])
         shown = bool(named & grounding.tech_in(cv["text"])) if named else grounding.mentions(row["term"], cv["text"])
         coverage.append({"term": row["term"], "priority": row["priority"], "status": row["status"], "in_cv": shown})
-    with store.LOCK:  # reload: the status or notes may have been changed while this was running
-        latest = store.load_app(app["id"])
-        latest.update(draft=made, issues=issues, notes_auto=notes, coverage=coverage, ai_draft=app.get("ai_draft"))
-        if latest["status"] == "analyzed":
-            latest["status"] = "drafted"
-        store.save_app(latest)
-    return app["id"]
+    return issues, coverage
 
 
 def save_edits(app_id, edited):

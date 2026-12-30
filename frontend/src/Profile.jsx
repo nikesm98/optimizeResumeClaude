@@ -13,6 +13,7 @@ function EntrySelect({ profile, value, onChange, general, ...rest }) {
 }
 
 export function Profile() {
+  const [saved, setSaved] = useState(false)
   const [p, setP] = useState(null)
   const [fact, setFact] = useState({ entry: '', text: '' })
   const [skill, setSkill] = useState({ name: '', entry: '' })
@@ -27,6 +28,16 @@ export function Profile() {
       <h1>My profile</h1>
       <p>The app may only write about approved facts. Keep them true and specific.</p>
       <Feedback action={action} />
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        call('PUT', '/identity', Object.fromEntries(new FormData(e.currentTarget)), () => setSaved(true))
+      }} onChange={() => setSaved(false)}>
+        <h2>Contact details</h2>
+        <p className="muted">Added locally to your documents. These fields stay out of AI prompts.</p>
+        {Object.entries({ name: 'Full name', email: 'Email', phone: 'Phone', location: 'Location', linkedin: 'LinkedIn (without https://)', github: 'GitHub (without https://)' }).map(([key, label]) =>
+          <label key={key}>{label}<input name={key} defaultValue={p.identity[key]} required={key === 'name'} type={key === 'email' ? 'email' : 'text'} /></label>)}
+        <button>Save contact details</button> {saved && <span role="status">Saved</span>}
+      </form>
       {pending.length > 0 && <section className="pending"><h2>Waiting for your approval ({pending.length})</h2>
         {pending.map((f) => <Fact key={f.id} fact={f} call={call} where={entryName(p.entries.find((e) => e.id === f.entry) || { title: f.entry })} />)}</section>}
       <form onSubmit={(e) => { e.preventDefault(); call('POST', '/facts', fact, () => setFact({ ...fact, text: '' })) }}>

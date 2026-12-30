@@ -12,8 +12,8 @@ DATA = Path(os.environ.get("RESUME_DATA", ROOT / "data"))
 LOCK = threading.RLock()
 
 DEFAULT_SETTINGS = {
-    "provider": "claude",  # "claude" or "ollama"
-    "claude_model": "",  # empty = whatever Claude Code uses by default
+    "provider": "codex",  # "codex" or "ollama"
+    "codex_model": "",  # empty = whatever Codex CLI uses by default
     "ollama_model": "",
     "ollama_url": "http://127.0.0.1:11434",
 }
@@ -42,7 +42,10 @@ def write_json(path, value):
 
 
 def settings():
-    return {**DEFAULT_SETTINGS, **read_json(DATA / "settings.json", {})}
+    saved = read_json(DATA / "settings.json", {})
+    if saved.get("provider") == "claude":
+        saved["provider"] = "codex"
+    return {key: saved.get(key, default) for key, default in DEFAULT_SETTINGS.items()}
 
 
 def save_settings(value):

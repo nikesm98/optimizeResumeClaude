@@ -6,10 +6,10 @@ if not exist .venv\Scripts\python.exe (
   python -m venv .venv || goto :failed
   .venv\Scripts\python -m pip install -q -r requirements.txt || goto :failed
 )
-if not exist frontend\dist\index.html (
-  echo Building the page, first run only...
+(
+  echo Building the page...
   pushd frontend
-  call npm install || goto :failed
+  if not exist node_modules call npm ci || goto :failed
   call npm run build || goto :failed
   popd
 )
@@ -18,5 +18,5 @@ cd backend
 ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8765 --log-level warning
 :failed
 echo.
-echo Resume Builder stopped. If you see an error above, copy it to Claude Code.
+echo Resume Builder stopped. If you see an error above, copy it to Codex CLI.
 pause

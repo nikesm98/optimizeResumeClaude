@@ -19,7 +19,7 @@ export default function Application({ id }) {
   const has = (name) => app.files.includes(name)
   const work = (label, method, path, body, next) => action.run(label, async (here) => {
     await runJob(method, `/applications/${id}${path}`, body)
-    if (here()) { await reload(); setTab(next) }
+    if (here()) { const data = await reload(); setTab(data.pdf_error && next === 'cv.pdf' ? 'edit' : next) }
   })
   const patch = (body) => action.run('', async () => setApp(await api('PATCH', '/applications/' + id, body)))
   const tabs = [['fit', 'Fit'], has('cv.pdf') && ['cv.pdf', 'Resume'], has('letter.pdf') && ['letter.pdf', 'Cover letter'],
@@ -39,14 +39,15 @@ export default function Application({ id }) {
       <div className="row">
         {app.analysis
           ? <button className={app.draft ? '' : 'primary'} disabled={!!action.busy} onClick={() => {
-              if (!has('cv.pdf') || confirm('This replaces the current resume, including your edits. Continue?')) work('Writing and checking your resume. This can take a few minutes.', 'POST', '/draft', { letter }, 'cv.pdf')
-            }}>{has('cv.pdf') ? 'Write it again' : 'Write my resume'}</button>
+              if (!app.draft || confirm('This replaces the current resume, including your edits. Continue?')) work('Writing and checking your resume. This can take a few minutes.', 'POST', '/draft', { letter }, 'cv.pdf')
+            }}>{app.draft ? 'Write it again' : 'Write my resume'}</button>
           : <button className="primary" disabled={!!action.busy} onClick={() => work('Checking your fit.', 'POST', '/analyze', undefined, 'fit')}>Analyze this job</button>}
         {app.analysis && <label className="check"><input type="checkbox" checked={letter} onChange={(e) => setLetter(e.target.checked)} /> Include a cover letter</label>}
         {has('cv.pdf') && <a className="button" href={`/api/applications/${id}/files/cv.pdf?download=true`}>Download resume</a>}
         {has('letter.pdf') && <a className="button" href={`/api/applications/${id}/files/letter.pdf?download=true`}>Download cover letter</a>}
       </div>
       <Feedback action={action} />
+      {app.pdf_error && <p className="note" role="status">Draft saved. {app.pdf_error} PDF checks are pending. After fixing this, save from Edit to retry without another AI request.</p>}
       <div className="tabs" role="tablist">{tabs.map(([key, label]) => (
         <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}{key === 'checks' && errors > 0 && ` (${errors})`}</button>))}</div>
 
@@ -92,7 +93,7 @@ function Checks({ app }) {
         : <ul className="plain">{app.issues.map((i, n) => <li key={n}><span className={'tag ' + (i.level === 'error' ? 'gap' : 'partial')}>{label[i.level]}</span> <strong>{i.where}</strong> {i.message}</li>)}</ul>}
       <p className="muted">These checks cover numbers, named tools, sources, page length and ATS text. Still read both documents yourself before sending.</p>
       {app.notes_auto?.length > 0 && <><h2>Changed automatically</h2><ul>{app.notes_auto.map((n, i) => <li key={i}>{n}</li>)}</ul></>}
-      <h2>Keywords in the resume</h2>
+      <h2>{app.pdf_error ? "Keyword coverage pending PDF export" : "Keywords in the resume"}</h2>
       <div className="scroll"><table><thead><tr><th>Keyword</th><th>Priority</th><th>In resume</th><th>Your profile</th></tr></thead>
         <tbody>{app.coverage.map((c, i) => <tr key={i}><td>{c.term}</td><td>{c.priority}</td><td>{c.in_cv ? 'Yes' : 'No'}</td><td>{FIT[c.status]}</td></tr>)}</tbody></table></div>
     </>

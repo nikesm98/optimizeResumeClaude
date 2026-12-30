@@ -9,7 +9,7 @@ export async function api(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error('The app is not running. Start it again with start.bat.')
+    throw new Error('The app is not running. Start it again with start.command on Mac or start.bat on Windows.')
   }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {

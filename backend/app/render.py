@@ -58,8 +58,12 @@ def cv_tex(draft, prof):
     me = prof["identity"]
     info = {e["id"]: e for e in prof["entries"]}
     link = lambda url: rf"\href{{https://{esc(url)}}}{{{esc(url)}}}"
-    contact = [esc(me["phone"]), rf"\href{{mailto:{esc(me['email'])}}}{{{esc(me['email'])}}}"]
-    contact += [link(me[k]) for k in ("linkedin", "github") if me.get(k)] + [esc(me["location"])]
+    contact = [esc(me["phone"])] if me.get("phone") else []
+    if me.get("email"):
+        contact.append(rf"\href{{mailto:{esc(me['email'])}}}{{{esc(me['email'])}}}")
+    contact += [link(me[k]) for k in ("linkedin", "github") if me.get(k)]
+    if me.get("location"):
+        contact.append(esc(me["location"]))
     out = [CV_HEAD, r"\begin{center}",
            rf"{{\fontsize{{24}}{{28}}\selectfont\bfseries\fixspace\color{{headblue}}{esc(me['name'])}}}\\[3pt]",
            rf"{{\color{{headblue}}\textit{{{esc(draft['headline'])}}}}}\\[2pt]",
