@@ -44,3 +44,7 @@ Tests: `.venv\Scripts\python -m pip install -r requirements-dev.txt`, then `cd b
 
 
 On macOS run `.venv/bin/python -m pip install -r requirements-dev.txt` and then `cd backend && ../.venv/bin/python -m pytest`. The full suite includes real PDF generation. To run the Codex integration tests without TeX or a live account, use `../.venv/bin/python -m unittest discover -s tests -p test_codex.py` from `backend/`.
+
+
+
+hey
