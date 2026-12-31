@@ -5,7 +5,7 @@ Paste a job description, see how well you fit, and get a one-page resume and cov
 ## Start
 
 1. Install Python 3.11+, Node.js 22.12+ or 24, Git and Codex CLI. The integration targets CLI 0.180.0. Run `codex login` in Terminal if `codex login status` shows you are signed out.
-2. Double-click `start.command` on macOS or `start.bat` on Windows. The app opens at http://127.0.0.1:8765. The initial setup needs internet access. Close the terminal window to stop the app.
+2. From the project root, run `.\start.bat` in Windows PowerShell or Command Prompt, or `zsh ./start.command` in macOS Terminal. You can also double-click the launcher. The app opens at http://127.0.0.1:8765. The initial setup needs internet access. Close the terminal window to stop the app.
 3. In **My profile**, save contact details, add work and project entries, then add skills and approved facts. Include concrete outcomes and exact numbers you can defend.
 4. In **Settings**, leave the Codex model blank for the CLI default or enter a supported model ID. The app ignores personal CLI configuration and starts an ephemeral read-only session per request. Older Claude settings switch to Codex automatically. Ollama selections are preserved.
 5. For PDF export install MacTeX on macOS or MiKTeX on Windows, with LuaLaTeX, XeLaTeX and Poppler's `pdftotext` on PATH. Restart after installation. If LaTeX is missing, you can still review and edit the draft. Use **Edit → Save and rebuild** to retry export.
